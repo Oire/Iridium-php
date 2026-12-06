@@ -89,8 +89,8 @@ interface ListableTokenStorageInterface extends TokenStorageInterface
      *
      * The cutoff is what makes this different from `clearExpired()`, which takes the current time
      * and therefore also erases tokens revoked seconds ago — revocation being stored as an
-     * expiration in the past. Passing, say, `time() - 90 * 86400` sweeps the genuinely stale rows
-     * while leaving a quarter of revocation history in place to audit.
+     * expiration at the time of revocation. Passing, say, `time() - 90 * 86400` sweeps the
+     * genuinely stale rows while leaving a quarter of revocation history in place to audit.
      *
      * @param int $expiredBefore Delete tokens whose expiration is at or before this timestamp
      *

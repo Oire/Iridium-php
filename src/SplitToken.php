@@ -49,8 +49,12 @@ final class SplitToken
      */
     public const int EXPIRATION_DEFAULT = 0;
 
-    /** How far into the past a revoked token's expiration is set. */
-    public const int REVOCATION_TIME_OFFSET = 86400;
+    /**
+     * How far into the past a revoked token's expiration was set. Revocation now stores its own time.
+     *
+     * @deprecated The server's own clock judges expiry, so no offset is needed; to be removed in 4.0
+     */
+    public const int REVOCATION_TIME_OFFSET = 0;
     private const int TOKEN_SIZE = 36;
     private const int SELECTOR_SIZE = 16;
     private const int VERIFIER_SIZE = 20;
@@ -149,9 +153,9 @@ final class SplitToken
      * Set and validate a user-provided token.
      *
      * An expired token is rejected, and so is a revoked one, because revocation is stored as an
-     * expiration in the past. Pass `$allowExpired = true` only when you want the object in order to
-     * *report* on it — to tell a user when their password reset link died, say — never to
-     * authenticate with it.
+     * expiration at the time of revocation. Pass `$allowExpired = true` only when you want the
+     * object in order to *report* on it — to tell a user when their password reset link died,
+     * say — never to authenticate with it.
      *
      * @param string                $token             The token provided by the user
      * @param TokenStorageInterface $storage           Storage backend for token persistence
@@ -376,7 +380,7 @@ final class SplitToken
     {
         self::revokeBySelector($this->storage, $this->selector ?? '', $deleteToken);
 
-        $this->expirationTime = time() - self::REVOCATION_TIME_OFFSET;
+        $this->expirationTime = time();
         $this->token = null;
         $this->selector = null;
         $this->hashedVerifier = null;
@@ -406,16 +410,16 @@ final class SplitToken
             return;
         }
 
-        $storage->updateExpiration($selector, time() - self::REVOCATION_TIME_OFFSET);
+        $storage->updateExpiration($selector, time());
     }
 
     /**
      * Delete all expired tokens from storage.
      *
-     * **This deletes revoked tokens too**, because revocation is stored as an expiration in the
-     * past — so running it erases the record of what was revoked and when. Where that history
-     * matters, use {@see ListableTokenStorageInterface::clearExpiredBefore()} with a cutoff instead,
-     * which sweeps only what expired long enough ago to be uninteresting.
+     * **This deletes revoked tokens too**, because revocation is stored as an expiration at the
+     * time of revocation — so running it erases the record of what was revoked and when. Where
+     * that history matters, use {@see ListableTokenStorageInterface::clearExpiredBefore()} with a
+     * cutoff instead, which sweeps only what expired long enough ago to be uninteresting.
      *
      * @param TokenStorageInterface $storage Storage backend for token persistence
      *

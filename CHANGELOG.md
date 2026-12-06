@@ -1,3 +1,18 @@
+# Version 3.3
+
+## Changes
+
+* **A revoked token's expiration is now the time of revocation**, in both `revokeToken()` and
+  `revokeBySelector()`. It used to be set a day in the past (`time() - 86400`), a habit that comes
+  from cookies, whose expiry the browser's clock judges. Iridium's expiry is written and checked by
+  the server's own clock, and `isExpired()` counts a token whose expiration equals the current
+  time as expired, so the token is refused at once without any margin. Applications show a revoked
+  token's expiration as the moment it stopped working, and until now that date was a day early.
+* **`SplitToken::REVOCATION_TIME_OFFSET` is deprecated** and will be removed in 4.0. It is kept for
+  compatibility within 3.x, its value is now `0`, and revocation no longer uses it.
+
+Revoked tokens stored by earlier versions keep their earlier date; nothing needs migrating.
+
 # Version 3.2
 
 ## Changes

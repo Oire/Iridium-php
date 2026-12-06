@@ -6,6 +6,7 @@ namespace Oire\Iridium\Tests;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Oire\Iridium\Exception\InvalidTokenException;
 use Oire\Iridium\SplitToken;
 use Oire\Iridium\Storage\DoctrineDbalTokenStorage;
 use Override;
@@ -203,10 +204,15 @@ final class DoctrineDbalTokenStorageTest extends TestCase
         $storage = self::getStorage();
         $storage->persist('revoked', 'verifier', self::TEST_USER_ID, null, null, null);
 
+        $revokedFrom = time();
         SplitToken::revokeBySelector($storage, 'revoked');
+        $revokedUntil = time();
         $found = $storage->findBySelector('revoked');
 
         self::assertNotNull($found);
+        self::assertNotNull($found->expirationTime);
+        self::assertGreaterThanOrEqual($revokedFrom, $found->expirationTime);
+        self::assertLessThanOrEqual($revokedUntil, $found->expirationTime);
         self::assertTrue($found->isExpired());
         self::assertFalse($found->isEternal());
         self::assertNotNull($found->getExpirationDate());
@@ -247,5 +253,22 @@ final class DoctrineDbalTokenStorageTest extends TestCase
         self::assertSame('Agent token', $resolved->getAdditionalInfo());
         self::assertSame($created->getSelector(), $resolved->getSelector());
         self::assertTrue($resolved->isEternal());
+    }
+
+    public function testSplitTokenRevokedThroughThisStorageIsRefusedAtOnce(): void
+    {
+        $storage = self::getStorage();
+        $token = SplitToken::create(storage: $storage, expirationTime: null, userId: self::TEST_USER_ID)
+            ->persist()
+            ->getToken();
+
+        self::assertNotNull($token);
+
+        SplitToken::fromString($token, $storage)->revokeToken();
+
+        $this->expectException(InvalidTokenException::class);
+        $this->expectExceptionMessage('The token is expired or was revoked.');
+
+        SplitToken::fromString($token, $storage);
     }
 }

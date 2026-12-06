@@ -52,7 +52,7 @@ final readonly class StoredToken
 
     /**
      * The token is expired. Note that a revoked token is also reported as expired, since revocation
-     * is stored as an expiration in the past.
+     * is stored as an expiration at the time of revocation.
      */
     public function isExpired(): bool
     {
