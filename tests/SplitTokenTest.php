@@ -312,12 +312,64 @@ final class SplitTokenTest extends TestCase
 
         self::assertNotNull($selector);
 
+        $token = $splitToken->getToken();
+        self::assertNotNull($token);
+
+        $revokedFrom = time();
         SplitToken::revokeBySelector($storage, $selector);
+        $revokedUntil = time();
         $record = $storage->retrieve($selector);
 
         self::assertIsArray($record, 'Expiring a token must keep its row for the audit trail.');
         self::assertNotNull($record['expiration_time']);
-        self::assertLessThan(time(), (int) $record['expiration_time']);
+        self::assertGreaterThanOrEqual($revokedFrom, (int) $record['expiration_time']);
+        self::assertLessThanOrEqual($revokedUntil, (int) $record['expiration_time']);
+
+        $revoked = SplitToken::fromString($token, $storage, allowExpired: true);
+
+        self::assertTrue($revoked->isExpired());
+        self::assertSame((int) $record['expiration_time'], $revoked->getExpirationTime());
+    }
+
+    /**
+     * Expiry is written and judged by the server's own clock, so a revoked token needs no margin
+     * in the past: it stores the time of revocation, which applications show as the moment the
+     * token stopped working, and it is refused at once.
+     */
+    public function testRevokeTokenStoresTheTimeOfRevocation(): void
+    {
+        $storage = self::getStorage();
+        $splitToken = SplitToken::create(
+            storage: $storage,
+            expirationTime: time() + 3600,
+            userId: self::TEST_USER_ID
+        )
+            ->persist();
+        $token = $splitToken->getToken();
+        $selector = $splitToken->getSelector();
+
+        self::assertNotNull($token);
+        self::assertNotNull($selector);
+
+        $revokedFrom = time();
+        $splitToken->revokeToken();
+        $revokedUntil = time();
+        $expirationTime = $splitToken->getExpirationTime();
+
+        self::assertNotNull($expirationTime);
+        self::assertGreaterThanOrEqual($revokedFrom, $expirationTime);
+        self::assertLessThanOrEqual($revokedUntil, $expirationTime);
+        self::assertTrue($splitToken->isExpired());
+
+        $record = $storage->retrieve($selector);
+
+        self::assertIsArray($record);
+        self::assertSame($expirationTime, (int) $record['expiration_time']);
+
+        $this->expectException(InvalidTokenException::class);
+        $this->expectExceptionMessage('The token is expired or was revoked.');
+
+        SplitToken::fromString($token, $storage);
     }
 
     public function testRevokeBySelectorCanDeleteInstead(): void

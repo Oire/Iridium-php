@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Iridium is a security library for PHP providing authenticated encryption, password hashing, split token authentication, message and HTTP request authentication (MAC), and URL-safe Base64 encoding. It is a mature, production library (v3.2) with zero runtime dependencies. Package name: `oire/iridium`.
+Iridium is a security library for PHP providing authenticated encryption, password hashing, split token authentication, message and HTTP request authentication (MAC), and URL-safe Base64 encoding. It is a mature, production library (v3.3) with zero runtime dependencies. Package name: `oire/iridium`.
 
 ## Quick Reference
 
@@ -111,8 +111,9 @@ This is a cryptographic library. When making changes:
 - Crypt v2 uses AES-256-GCM (AEAD). Legacy v1 (AES-256-CTR + HMAC-SHA384, encrypt-then-MAC) is preserved for backward-compatible decryption.
 - Keep the split token pattern intact: selector (plaintext lookup) + verifier (hashed comparison).
 - `SplitToken::fromString()` rejects expired and revoked tokens by default, and revocation is stored
-  as an expiration in the past. Do not weaken that back into an opt-in check: before v3.1 the
-  default outcome was that a revoked token authenticated.
+  as an expiration at the time of revocation (since v3.3; a day earlier before). Do not weaken that
+  back into an opt-in check: before v3.1 the default outcome was that a revoked token authenticated.
+  Keep `isExpired()` and the storages' sweeps at `<=`, so a token is expired the second it is revoked.
 - Key material is zeroed via `sodium_memzero()` in destructors. Do not make key properties `readonly`.
 - Do not introduce timing side channels.
 - **`Mac` never uses a `SharedKey` directly.** The MAC key is HKDF-SHA256(raw key, empty salt, 32 bytes, info `Iridium|Mac|V1|` + context), and the context is required. Both the info prefix and the canonical request string (`CanonicalRequest`) are a **wire contract with clients in other languages**, pinned by `tests/fixtures/request-signing-vectors.json`: changing either, or a vector, breaks every deployed client. A new scheme gets a new prefix (`V2`), never an edit in place. Regenerate vectors outside PHP, never from Iridium's own output.

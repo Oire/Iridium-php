@@ -371,7 +371,7 @@ try {
 }
 ```
 
-**Note**! As of v3.1 an expired token is rejected, and so is a revoked one, because revocation is stored as an expiration in the past. Before v3.1 `fromString()` returned such tokens and left the check to you, which meant that a caller who did not know to call `isExpired()` authenticated revoked tokens by default.
+**Note**! As of v3.1 an expired token is rejected, and so is a revoked one, because revocation is stored as an expiration at the time of revocation. Before v3.1 `fromString()` returned such tokens and left the check to you, which meant that a caller who did not know to call `isExpired()` authenticated revoked tokens by default.
 
 If you need the object in order to *report* on it — to tell a user when their password reset link died, say — pass `allowExpired: true`. Never do this to authenticate:
 
@@ -387,7 +387,7 @@ if ($splitToken->isExpired()) {
 
 After a token is used once for authentication, password reset and other sensitive operation, is expired or compromised, you must revoke, i.e., invalidate it. If you use Iridium tokens as API keys, tokens for unsubscribing from email lists and so on, you can make your token eternal or set the expiration time far in the future and not revoke the token after first use, certainly. If an eternal token is compromised, you must revoke it, also. The `revokeToken()` method returns a `SplitToken` instance with the token-related parameters set to `null`. When revoking a token, you have two possibilities:
 
-* Setting the expiration time for the token in the past (default);
+* Setting the expiration time for the token to the time of revocation (default). The token is refused at once, and `getExpirationDate()` tells when it stopped working;
 * Deleting the token from the database whatsoever. To do this, pass `true` as the parameter to the `revokeToken()` method:
 
 ```php
@@ -415,7 +415,7 @@ From time to time you will need to delete all expired tokens from the database t
 $deletedTokens = SplitToken::clearExpiredTokens($storage);
 ```
 
-**Note**! This deletes revoked tokens too, since revocation is stored as an expiration in the past. Running it erases the record of what was revoked and when. Where that history matters — and for API keys it usually does — use a cutoff instead, which sweeps only what expired long enough ago to be uninteresting:
+**Note**! This deletes revoked tokens too, since revocation is stored as an expiration at the time of revocation. Running it erases the record of what was revoked and when. Where that history matters — and for API keys it usually does — use a cutoff instead, which sweeps only what expired long enough ago to be uninteresting:
 
 ```php
 // Keep about three months of revocation history.
@@ -428,6 +428,7 @@ $deletedTokens = $storage->clearExpiredBefore(time() - 90 * 86400);
 * Expiration times are set, compared and formatted according to the time of the PHP server, so you won't be in trouble even if your database server time is slightly off for some reason.
 * Expiration time with value `0` (zero) sets the default value, i.e., the token will expire in an hour. Since a bare `0` reads like "no expiration" and silently gives you an hour instead, prefer the `SplitToken::EXPIRATION_DEFAULT` constant when you mean it.
 * If expiration time is set to `null`, the token is eternal and never expires. **This is what you want for API keys**, and it must be passed explicitly — the default is one hour.
+* A revoked token's expiration time is the time of revocation, the current time of the PHP server. Before v3.3 it was set a day earlier (`SplitToken::REVOCATION_TIME_OFFSET`, now `0`, deprecated and to be removed in 4.0), so an application showing when a token stopped working showed a date a day early.
 * Microseconds for expiration times are ignored for now, their support is planned for a future version.
 
 ### Error Handling
@@ -454,7 +455,7 @@ Below all of the SplitToken public methods are outlined.
 * `getTokenType(): int|null` — Get the type for the current token. Returns integer if the token type was set before, or null if the token has no type.
 * `getAdditionalInfo(): string|null` — Get additional info for the token. Returns string or null, if additional info was not set before.
 * `persist(): self` — Store the token into the database. Returns `$this` for chainability.
-* `revokeToken(bool $deleteToken = false): self` — Revoke. i.e., invalidate the current token after it is used. If the `$deleteToken` parameter is set to `true`, the token will be deleted from the database, and `getToken()` will return `null`. If it is set to `false` (default), the expiration time for the token will be updated and set to a value in the past. Returns `$this` for chainability.
+* `revokeToken(bool $deleteToken = false): self` — Revoke. i.e., invalidate the current token after it is used. If the `$deleteToken` parameter is set to `true`, the token will be deleted from the database, and `getToken()` will return `null`. If it is set to `false` (default), the expiration time for the token will be set to the time of revocation, so the token is expired at once. Returns `$this` for chainability.
 * `static revokeBySelector(TokenStorageInterface $storage, string $selector, bool $deleteToken = false): void` — Revoke a token identified by its selector. This is the only revocation route open to a token whose plaintext nobody holds.
 * `static clearExpiredTokens(TokenStorageInterface $storage): int` — Delete all expired tokens from the database. Receives the storage instance as parameter. Returns the number of deleted tokens, as integer. Note that this deletes revoked tokens too.
 
