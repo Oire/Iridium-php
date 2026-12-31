@@ -228,11 +228,12 @@ final class PdoTokenStorage implements ListableTokenStorageInterface
     }
 
     /**
-     * @return PDOStatement<array<string, mixed>>
      * @throws InvalidTokenException
+     * @return PDOStatement<array<string, mixed>>
      */
     private function prepare(string $sql): PDOStatement
     {
+        /** @var PDOStatement<array<string, mixed>>|false $statement */
         $statement = $this->dbConnection->prepare($sql);
 
         if (!$statement) {
