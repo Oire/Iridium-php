@@ -65,7 +65,6 @@ final class PdoTokenStorage implements ListableTokenStorageInterface
         $statement = $this->dbConnection->prepare($sql);
 
         if (!$statement) {
-            /** @var string $errorMessage */
             $errorMessage = $this->dbConnection->errorInfo()[2] ?? 'Unknown PDO error';
             throw InvalidTokenException::pdoStatementError($errorMessage);
         }
@@ -98,7 +97,6 @@ final class PdoTokenStorage implements ListableTokenStorageInterface
         $statement = $this->dbConnection->prepare($sql);
 
         if (!$statement) {
-            /** @var string $errorMessage */
             $errorMessage = $this->dbConnection->errorInfo()[2] ?? 'Unknown PDO error';
             throw InvalidTokenException::pdoStatementError($errorMessage);
         }
@@ -123,7 +121,6 @@ final class PdoTokenStorage implements ListableTokenStorageInterface
         $statement = $this->dbConnection->prepare($sql);
 
         if (!$statement) {
-            /** @var string $errorMessage */
             $errorMessage = $this->dbConnection->errorInfo()[2] ?? 'Unknown PDO error';
             throw InvalidTokenException::pdoStatementError($errorMessage);
         }
@@ -145,7 +142,6 @@ final class PdoTokenStorage implements ListableTokenStorageInterface
         $statement = $this->dbConnection->prepare($sql);
 
         if (!$statement) {
-            /** @var string $errorMessage */
             $errorMessage = $this->dbConnection->errorInfo()[2] ?? 'Unknown PDO error';
             throw InvalidTokenException::pdoStatementError($errorMessage);
         }
@@ -231,13 +227,16 @@ final class PdoTokenStorage implements ListableTokenStorageInterface
         }
     }
 
-    /** @throws InvalidTokenException */
+    /**
+     * @throws InvalidTokenException
+     * @return PDOStatement<array<string, mixed>>
+     */
     private function prepare(string $sql): PDOStatement
     {
+        /** @var PDOStatement<array<string, mixed>>|false $statement */
         $statement = $this->dbConnection->prepare($sql);
 
         if (!$statement) {
-            /** @var string $errorMessage */
             $errorMessage = $this->dbConnection->errorInfo()[2] ?? 'Unknown PDO error';
             throw InvalidTokenException::pdoStatementError($errorMessage);
         }
